@@ -42,7 +42,7 @@ sysbench (RQ4) & 2,0 & 512 & --- \\ \hline
 
 Hai hệ có cùng tổng 4 CPU và bộ nhớ đệm dữ liệu gần bằng nhau, nhưng tổng RAM khác nhau: cụm TiDB được 5,5 GiB, MySQL 2 GiB, vì cụm TiDB có năm tiến trình và tiến trình nào cũng cần bộ nhớ riêng. MySQL là một tiến trình nên dùng được cả 4 CPU, còn mỗi TiKV bị giới hạn ở 0,8 CPU kể cả khi hai TiKV kia rảnh; Chương~\ref{sec:ghi} cho thấy giới hạn này có ảnh hưởng thật. Buffer pool đặt 750M được MySQL làm tròn thành 752 MiB.
 
-MySQL đặt \code{innodb\_flush\_log\_at\_trx\_commit=1}~\cite{mysql_params} và tắt binlog; TiDB giữ cấu hình Raft log mặc định, mỗi TiKV có \code{memory-usage-limit} 1.000 MiB. Image TiKV chính thức được loại phần thông tin debug, mã thực thi giữ nguyên; nhờ vậy bộ nhớ một TiKV chiếm khi cụm rỗng giảm từ khoảng 1,9 GB xuống 0,16 GB. Về collation, MySQL mặc định dùng \code{utf8mb4\_unicode\_ci} (đặt trong file cấu hình) còn TiDB dùng \code{utf8mb4\_bin}; chỉ \code{tracking\_code} là cột chuỗi. Số liệu RQ4 ở Chương~\ref{sec:ghi} lấy từ đợt đo MySQL với \code{utf8mb4\_bin} cho khớp với TiDB; đợt đo với collation mặc định chỉ dùng để kiểm tra, và Mục~\ref{sec:rq4-collation} cho thấy khác biệt không vượt mức nhiễu. Các thí nghiệm còn lại giữ collation mặc định của mỗi hệ, nên ở Q1 của RQ1, truy vấn lọc theo cột chuỗi, nhóm chỉ so tỉ số trong từng hệ.
+MySQL đặt \code{innodb\_flush\_log\_at\_trx\_commit=1}~\cite{mysql_params} và tắt binlog; TiDB giữ cấu hình Raft log mặc định, mỗi TiKV có \code{memory-usage-limit} 1.000 MiB. Image TiKV chính thức được bỏ phần thông tin gỡ lỗi, mã thực thi giữ nguyên; nhờ vậy bộ nhớ một TiKV chiếm khi cụm rỗng giảm từ khoảng 1,9 GB xuống 0,16 GB. Về collation, MySQL mặc định dùng \code{utf8mb4\_unicode\_ci} (đặt trong file cấu hình) còn TiDB dùng \code{utf8mb4\_bin}; chỉ \code{tracking\_code} là cột chuỗi. Số liệu RQ4 ở Chương~\ref{sec:ghi} lấy từ đợt đo MySQL với \code{utf8mb4\_bin} cho khớp với TiDB; đợt đo với collation mặc định chỉ dùng để kiểm tra, và Mục~\ref{sec:rq4-collation} cho thấy khác biệt không vượt mức nhiễu. Các thí nghiệm còn lại giữ collation mặc định của mỗi hệ, nên ở Q1 của RQ1, truy vấn lọc theo cột chuỗi, nhóm chỉ so tỉ số trong từng hệ.
 
 \subsection{Số node, số bản sao, quorum và khả năng chịu lỗi}
 
@@ -59,9 +59,9 @@ C1 & 3 & 1 & 1 trên 1 & Không & Tách chi phí nhân bản ở RQ4, bộ 0 và
 \end{tabular}
 \end{table}
 
-Ở C3, một lệnh ghi được commit khi 2 trong 3 peer đã ghi Raft log~\cite{raft}, nên mất một store thì các Region vẫn đủ đa số để bầu leader mới; ở C1, store chứa peer duy nhất dừng thì Region cũng dừng. MySQL chạy một node, không có bản sao. Một TiKV duy nhất không thể tạo cấu hình 3 bản sao vì các peer của một Region phải nằm trên các store khác nhau. Ba TiKV ở đây là ba container trên một máy và một ổ đĩa, nên ``chịu mất một store'' chỉ có nghĩa là chịu mất một tiến trình; PD và TiDB server chỉ có một node nên vẫn là điểm lỗi đơn.
+Ở C3, một lệnh ghi được commit khi 2 trong 3 bản sao đã ghi Raft log~\cite{raft}, nên mất một store thì các Region vẫn đủ đa số để bầu leader mới; ở C1, store chứa bản sao duy nhất dừng thì Region cũng dừng. MySQL chạy một node, không có bản sao. Một TiKV duy nhất không thể tạo cấu hình 3 bản sao vì các bản sao của một Region phải nằm trên các store khác nhau. Ba TiKV ở đây là ba container trên một máy và một ổ đĩa, nên ``chịu mất một store'' chỉ có nghĩa là chịu mất một tiến trình; PD và TiDB server chỉ có một node nên vẫn là điểm lỗi đơn.
 
-Trước mỗi lượt đo TiDB, chương trình kiểm tra \code{max-replicas}, đủ 3 store ở trạng thái \code{Up} và mọi Region có đúng số peer; thiếu một điều kiện là chương trình dừng.
+Trước mỗi lượt đo TiDB, chương trình kiểm tra \code{max-replicas}, đủ 3 store ở trạng thái \code{Up} và mọi Region có đúng số bản sao; thiếu một điều kiện là chương trình dừng.
 
 \subsection{Các bước cài đặt}
 

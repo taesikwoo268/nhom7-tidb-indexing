@@ -4,9 +4,9 @@
 \subsection{Tách tầng tính toán và tầng lưu trữ}
 TiDB tách tầng SQL (TiDB server) khỏi tầng lưu trữ Key-Value (TiKV)~\cite{pingcap_arch}. TiDB server biên dịch và tối ưu câu lệnh, rồi gửi yêu cầu tới TiKV qua gRPC. Để không phải kéo toàn bộ dữ liệu thô lên TiDB server, một phần phép toán như lọc (\code{Selection}), đếm, \code{Limit} hay \code{TopN} được đẩy xuống Coprocessor nằm trong TiKV, gần dữ liệu; trong kế hoạch thực thi, các toán tử này mang nhãn \code{cop[tikv]}. Chương~\ref{sec:doc} đo trực tiếp bốn toán tử truy cập sau:
 \begin{itemize}
-  \item \code{TableReader}: quét toàn bảng hoặc một dải khóa chính (\code{TableFullScan}, \code{TableRangeScan}).
-  \item \code{IndexReader}: chỉ quét dải khóa của chỉ mục (\code{IndexRangeScan}) vì mọi cột cần trả về đã có trong chỉ mục (covering index), không phải đọc lại dòng.
-  \item \code{IndexLookUp}: dùng khi chỉ mục không covering, gồm hai pha. Pha thứ nhất quét chỉ mục trên TiKV để lấy danh sách handle (RowID); TiDB server gom handle theo lô rồi gửi pha thứ hai (\code{TableRowIDScan}) để đọc các cột còn lại của dòng. Từ v8.5.5, hint \code{INDEX\_LOOKUP\_PUSHDOWN} cho phép đẩy cả toán tử này xuống TiKV~\cite{tidb_855}; đề tài không dùng hint này mà đo đường hai pha mặc định.
+  \item \code{TableReader}: quét toàn bảng hoặc một dải khóa chính.
+  \item \code{IndexReader}: chỉ quét dải khóa của chỉ mục, vì mọi cột cần trả về đã có trong chỉ mục nên không phải đọc lại dòng.
+  \item \code{IndexLookUp}: dùng khi chỉ mục không covering, gồm hai pha. Pha thứ nhất quét chỉ mục trên TiKV để lấy danh sách RowID; TiDB server gom RowID theo lô rồi gửi pha thứ hai để đọc các cột còn lại của dòng. Từ v8.5.5, hint \code{INDEX\_LOOKUP\_PUSHDOWN} cho phép đẩy cả toán tử này xuống TiKV~\cite{tidb_855}; đề tài không dùng hint này mà đo đường hai pha mặc định.
   \item \code{Point\_Get}: đọc thẳng một cặp KV theo khóa chính hoặc khóa \code{UNIQUE}, không cần tác vụ Coprocessor.
 \end{itemize}
 
@@ -31,20 +31,20 @@ Chỉ mục thường & \code{t\{TableID\}\_i\{IndexID\}\_\{giá trị cột\}\_
 \end{tabular}
 \end{table}
 
-InnoDB lưu cả dòng ở nút lá của B+Tree khóa chính (clustered index) và lưu mỗi chỉ mục phụ thành một B+Tree riêng chứa cặp (giá trị cột, khóa chính)~\cite{mysql_innodb,db_concepts}. Về logic, RowID gắn trong chỉ mục của TiDB tương đương với khóa chính trong chỉ mục phụ của InnoDB. Khác biệt nằm ở tổ chức vật lý: TiDB trải dòng và từng chỉ mục thành các dải khóa tách rời trong một không gian khóa chung.
+InnoDB lưu cả dòng ở nút lá của B+Tree khóa chính và lưu mỗi chỉ mục phụ thành một B+Tree riêng chứa cặp (giá trị cột, khóa chính)~\cite{mysql_innodb,db_concepts}. Về logic, RowID gắn trong chỉ mục của TiDB tương đương với khóa chính trong chỉ mục phụ của InnoDB. Khác biệt nằm ở tổ chức vật lý: TiDB trải dòng và từng chỉ mục thành các dải khóa tách rời trong một không gian khóa chung.
 
 \subsubsection{RocksDB và LSM-tree}
-Trong mỗi TiKV, các cặp KV được lưu bằng RocksDB, một hệ lưu trữ theo LSM-tree~\cite{rocksdb,lsmtree}. Mọi thay đổi được ghi tuần tự vào nhật ký WAL và bảng trong bộ nhớ (MemTable); khi MemTable đầy, dữ liệu được ghi xuống đĩa thành các file SST đã sắp xếp và không sửa. Tiến trình compaction chạy nền gộp các file SST qua các tầng, bỏ các phiên bản cũ và dấu xóa (tombstone). TiKV dùng ba column family~\cite{tikv_storage}: \code{default} chứa giá trị, \code{write} chứa thông tin phiên bản MVCC và commit, \code{lock} chứa khóa tạm của giao dịch.
+Trong mỗi TiKV, các cặp KV được lưu bằng RocksDB, một hệ lưu trữ theo LSM-tree~\cite{rocksdb,lsmtree}. Mọi thay đổi được ghi tuần tự vào nhật ký WAL và một bảng trong bộ nhớ; khi bảng này đầy, dữ liệu được ghi xuống đĩa thành các file SST đã sắp xếp và không sửa. Tiến trình compaction chạy nền gộp các file SST qua các tầng, bỏ các phiên bản cũ và dấu xóa. TiKV dùng ba column family~\cite{tikv_storage}: \code{default} chứa giá trị, \code{write} chứa thông tin phiên bản MVCC và commit, \code{lock} chứa khóa tạm của giao dịch.
 
-LSM-tree không phải đọc trang rồi sửa tại chỗ như B+Tree của InnoDB. Đổi lại, cùng một dữ liệu bị ghi nhiều lần qua WAL, flush và compaction (khuếch đại ghi), và phiên bản cũ cùng tombstone chưa dọn làm tăng dung lượng đĩa. Báo cáo không giả định trước bên nào rẻ hơn khi số chỉ mục tăng; câu hỏi này do RQ4 phân xử.
+LSM-tree không phải đọc trang rồi sửa tại chỗ như B+Tree của InnoDB. Đổi lại, cùng một dữ liệu bị ghi nhiều lần qua WAL, flush và compaction (khuếch đại ghi), và phiên bản cũ cùng dấu xóa chưa dọn làm tăng dung lượng đĩa. Báo cáo không giả định trước bên nào rẻ hơn khi số chỉ mục tăng; câu hỏi này do RQ4 phân xử.
 
 \subsection{Region và Multi-Raft}
 TiKV chia không gian khóa thành các đoạn liên tục \code{[StartKey, EndKey)} gọi là Region. Từ v8.4.0, kích thước Region mặc định là 256 MiB, thay cho 96 MiB trước đó~\cite{tidb_region_size}. Trên cụm v8.5.5 của đề tài, \code{SHOW CONFIG} cho thấy cả ba TiKV dùng giá trị mặc định: một Region được tách khi vượt 256 MiB hoặc 2.560.000 khóa (\code{coprocessor.region-split-size}, \code{coprocessor.region-split-keys}), và không lớn quá 384 MiB, tức gấp 1,5 lần ngưỡng tách.
 
-Mỗi Region có nhiều bản sao (peer) nằm trên các TiKV khác nhau, tạo thành một nhóm Raft~\cite{raft}; cụm có nhiều Region nên gọi là Multi-Raft. Đọc và ghi của Region mặc định đi qua leader, và một lệnh ghi chỉ được xác nhận khi đa số bản sao (quorum) đã ghi bền vào Raft log. Hai cấu hình bản sao C3 và C1 của đề tài được định nghĩa ở Bảng~\ref{tab:ban-sao}.
+Mỗi Region có nhiều bản sao nằm trên các TiKV khác nhau, tạo thành một nhóm Raft~\cite{raft}; cụm có nhiều Region nên gọi là Multi-Raft. Đọc và ghi của Region mặc định đi qua leader, và một lệnh ghi chỉ được xác nhận khi đa số bản sao (quorum) đã ghi bền vào Raft log. Hai cấu hình bản sao C3 và C1 của đề tài được định nghĩa ở Bảng~\ref{tab:ban-sao}.
 
 \subsection{Placement Driver, TSO và giao dịch Percolator}
-PD lưu bản đồ vị trí Region để cân bằng dữ liệu giữa các TiKV và cung cấp TSO (Timestamp Oracle), dịch vụ cấp dấu thời gian toàn cục tăng dần cho mọi giao dịch. Nhờ TSO, giao dịch trên nhiều TiKV có thứ tự nhất quán mà không phụ thuộc đồng hồ của từng máy.
+PD lưu bản đồ vị trí Region để cân bằng dữ liệu giữa các TiKV và chạy TSO, dịch vụ cấp dấu thời gian toàn cục tăng dần cho mọi giao dịch. Nhờ TSO, giao dịch trên nhiều TiKV có thứ tự nhất quán mà không phụ thuộc đồng hồ của từng máy.
 
 TiDB thực hiện giao dịch nhiều dòng, nhiều Region theo mô hình Percolator~\cite{percolator}, một biến thể của commit hai pha (2PC) kết hợp MVCC:
 \begin{itemize}

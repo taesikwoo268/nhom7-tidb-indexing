@@ -4,7 +4,8 @@
 \subsection{RQ1: thiết kế thí nghiệm}
 
 \subsubsection{Bộ truy vấn}
-\begin{table}[!htp]
+Bảng~\ref{tab:truy-van} liệt kê bốn truy vấn; mỗi truy vấn có một thiết kế chỉ mục không covering (A) và một thiết kế covering (B).
+\begin{table}[H]
 \centering\bangnho
 \caption{Bộ truy vấn vận đơn, thiết kế không covering và covering}\label{tab:truy-van}
 \begin{tabular}{|C{1.1cm}|L{3.4cm}|L{4.1cm}|L{4.1cm}|C{1.6cm}|}
@@ -104,7 +105,7 @@ M3, 1 triệu & TiDB C3 & B & 2,024 & 1,164 & 0,985 & 25\% \\ \hline
 \par\vspace{3pt}{\noindent\small\itshape Khớp trên Q2R ($R$ từ 10 đến 10.000), trọng số $1/t$. Nguồn: results/rq1\_M2\_fit.csv, rq1\_M1\_fit.csv và rq1\_M3\_fit.csv. Không gộp các máy.\par}
 \end{table}
 
-Mô hình hai tham số giải thích dạng phụ thuộc vào $R$ này. Ở $R$ nhỏ, tỉ số tiến về $a_A / a_B$; ở $R$ lớn, tiến về $b_A / b_B$. Trên M2, $a_A / a_B$ là 1,07 ở MySQL và 2,07 ở TiDB; $b_A / b_B$ là 6,89 và 3,19. Nói cách khác, quay về bảng làm tăng chi phí \emph{cố định} của TiDB thêm 2,02 ms (MySQL chỉ thêm 0,033 ms), còn chi phí \emph{mỗi dòng} tăng thêm 2,73 $\mu$s ở TiDB và 2,05 $\mu$s ở MySQL. Chi phí mỗi dòng của đường covering trên TiDB (1,25 $\mu$s) cao hơn nhiều so với MySQL (0,35 $\mu$s), nên tỉ số tiệm cận của TiDB thấp hơn.
+Mô hình hai tham số giải thích dạng phụ thuộc vào $R$ này. Ở $R$ nhỏ, tỉ số tiến về $a_A / a_B$; ở $R$ lớn, tiến về $b_A / b_B$. Trên M2, $a_A / a_B$ là 1,07 ở MySQL và 2,07 ở TiDB; $b_A / b_B$ là 6,89 và 3,19. Nói cách khác, quay về bảng làm tăng chi phí cố định của TiDB thêm 2,02 ms (MySQL chỉ thêm 0,033 ms), còn chi phí mỗi dòng tăng thêm 2,73 $\mu$s ở TiDB và 2,05 $\mu$s ở MySQL. Chi phí mỗi dòng của đường covering trên TiDB (1,25 $\mu$s) cao hơn nhiều so với MySQL (0,35 $\mu$s), nên tỉ số tiệm cận của TiDB thấp hơn.
 
 Các hệ số $a$, $b$ chỉ là phép khớp trong dải $R$ từ 10 đến 10.000 (độ lệch tương đối lớn nhất 23\% trên M2), không nên ngoại suy ra ngoài dải này.
 
@@ -162,7 +163,7 @@ Truy vấn có dạng \code{SELECT id, tracking\_code, status, cod\_amount, crea
 \par\vspace{3pt}{\noindent\small\itshape Nguồn: results/rq2\_M3\_summary.csv. Trung vị của 5 lượt; ô auto của TiDB ở mức 2\% có kế hoạch lai (một phần truy vấn dùng chỉ mục, một phần quét bảng).\par}
 \end{table}
 
-Ở độ chọn lọc thấp, chỉ mục thắng rất rõ: ở 0,001\% MySQL cần 0,66 ms (index) so với 386 ms (scan), TiDB cần 4,3 ms so với 882 ms. Chi phí quét bảng gần như không đổi theo $R$ (MySQL khoảng 0,37--0,54 s, TiDB khoảng 0,88--1,06 s cho tới 10\%), vì đây là chi phí đọc cả bảng; chi phí tra qua chỉ mục tăng theo $R$. Hai đường cắt nhau ở độ chọn lọc trung bình, và tăng $R$ thêm nữa thì quét bảng thắng.
+Ở độ chọn lọc thấp, dùng chỉ mục nhanh hơn nhiều: ở 0,001\% MySQL cần 0,66 ms (index) so với 386 ms (scan), TiDB cần 4,3 ms so với 882 ms. Chi phí quét bảng gần như không đổi theo $R$ (MySQL khoảng 0,37--0,54 s, TiDB khoảng 0,88--1,06 s cho tới 10\%), vì đây là chi phí đọc cả bảng; chi phí tra qua chỉ mục tăng theo $R$. Hai đường cắt nhau ở độ chọn lọc trung bình, và tăng $R$ thêm nữa thì quét bảng thắng.
 
 \begin{table}[!htp]
 \centering\bangfont

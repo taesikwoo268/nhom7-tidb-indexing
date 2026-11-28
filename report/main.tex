@@ -47,6 +47,8 @@
 \setlength{\parindent}{0.5cm}
 \setlength{\parskip}{4pt}
 \setlength{\emergencystretch}{3em}
+% Không thêm khoảng trắng sau dấu chấm, hai chấm (khoảng trắng đều như văn bản tiếng Việt)
+\frenchspacing
 \hyphenpenalty=10000
 \exhyphenpenalty=10000
 \raggedbottom
@@ -120,7 +122,18 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
 \newcommand{\dongdau}{\rowcolor[gray]{0.92}}
-\newcommand{\code}[1]{\texttt{#1}}
+% Mã nguồn chữ đơn cách; cho phép xuống dòng sau _ . - / để tên dài không làm giãn khoảng trắng của dòng
+\ExplSyntaxOn
+\tl_new:N \l__nhom_code_tl
+\DeclareRobustCommand{\code}[1]{
+  \tl_set:Nn \l__nhom_code_tl {#1}
+  \tl_replace_all:Nnn \l__nhom_code_tl {\_} {\_\penalty0\relax}
+  \tl_replace_all:Nnn \l__nhom_code_tl {.} {.\penalty50\relax}
+  \tl_replace_all:Nnn \l__nhom_code_tl {-} {-\penalty50\relax}
+  \tl_replace_all:Nnn \l__nhom_code_tl {/} {/\penalty50\relax}
+  \texttt{\l__nhom_code_tl}
+}
+\ExplSyntaxOff
 
 % Hình giữ chỗ dùng \fbox, đoạn mã dùng listings (chỉ viết ASCII trong đoạn mã).
 \usepackage{listings}
@@ -166,7 +179,7 @@
 \newcommand{\chuaco}{\dots}
 % Tiêu đề Phần 1, Phần 2
 \newcommand{\phanbaocao}[2]{%
-  \clearpage
+  \needspace{12\baselineskip}
   \phantomsection
   \addcontentsline{toc}{section}{#1. #2}
   \begin{center}
@@ -230,7 +243,6 @@
 \input{sections/a0_tong_quan}
 \input{sections/a2_kien_truc}
 
-\clearpage
 \section{Cài đặt, cấu hình, vận hành và demo}
 \label{sec:cai-dat}
 \input{sections/a3_cai_dat}
@@ -245,24 +257,20 @@
 \input{sections/p2_van_de_co_che}
 \input{sections/p2_phuong_phap}
 
-\clearpage
 \section{Thực nghiệm sơ bộ, dữ liệu và dung lượng chỉ mục}
 \label{sec:dung-luong}
 \input{sections/b0_so_bo}
 \input{sections/b1_dung_luong}
 \input{sections/b1_rq3}
 
-\clearpage
 \section{Chi phí đọc qua chỉ mục phụ}
 \label{sec:doc}
 \input{sections/b2_chi_phi_doc}
 
-\clearpage
 \section{Chi phí ghi khi tăng số chỉ mục phụ}
 \label{sec:ghi}
 \input{sections/b3_chi_phi_ghi}
 
-\clearpage
 \section{Tổng hợp và khuyến nghị}
 \label{sec:tong-hop}
 \input{sections/b4_tong_hop}
