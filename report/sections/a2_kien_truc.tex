@@ -31,7 +31,7 @@ Chỉ mục thường & \code{t\{TableID\}\_i\{IndexID\}\_\{giá trị cột\}\_
 \end{tabular}
 \end{table}
 
-InnoDB lưu cả dòng ở nút lá của B+Tree khóa chính (clustered index) và lưu mỗi chỉ mục phụ thành một B+Tree riêng chứa cặp (giá trị cột, khóa chính)~\cite{mysql_innodb}. Về logic, RowID gắn trong chỉ mục của TiDB tương đương với khóa chính trong chỉ mục phụ của InnoDB. Khác biệt nằm ở tổ chức vật lý: TiDB trải dòng và từng chỉ mục thành các dải khóa tách rời trong một không gian khóa chung.
+InnoDB lưu cả dòng ở nút lá của B+Tree khóa chính (clustered index) và lưu mỗi chỉ mục phụ thành một B+Tree riêng chứa cặp (giá trị cột, khóa chính)~\cite{mysql_innodb,db_concepts}. Về logic, RowID gắn trong chỉ mục của TiDB tương đương với khóa chính trong chỉ mục phụ của InnoDB. Khác biệt nằm ở tổ chức vật lý: TiDB trải dòng và từng chỉ mục thành các dải khóa tách rời trong một không gian khóa chung.
 
 \subsubsection{RocksDB và LSM-tree}
 Trong mỗi TiKV, các cặp KV được lưu bằng RocksDB, một hệ lưu trữ theo LSM-tree~\cite{rocksdb,lsmtree}. Mọi thay đổi được ghi tuần tự vào nhật ký WAL và bảng trong bộ nhớ (MemTable); khi MemTable đầy, dữ liệu được ghi xuống đĩa thành các file SST đã sắp xếp và không sửa. Tiến trình compaction chạy nền gộp các file SST qua các tầng, bỏ các phiên bản cũ và dấu xóa (tombstone). TiKV dùng ba column family~\cite{tikv_storage}: \code{default} chứa giá trị, \code{write} chứa thông tin phiên bản MVCC và commit, \code{lock} chứa khóa tạm của giao dịch.
