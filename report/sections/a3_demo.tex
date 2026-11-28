@@ -45,6 +45,10 @@ Giây 149 & 27 / 69 & 24 / 77 & 28 / 82 & 20 / 69 \\ \hline
 
 Chỉ 11 giây sau khi được thêm, \code{tikv4} đã ở trạng thái Up; đến cuối lượt, nó giữ 69 bản sao Region và 20 leader (Bảng~\ref{tab:demo-them-node}). Trong 124.628 giao dịch, không có lệnh ghi nào lỗi hay bị mất. Lúc cân bằng, có giây thông lượng chỉ còn 38 giao dịch mỗi giây (trước khi thêm là 903); trung bình 30 giây cuối là 785. Demo cho thấy cụm mở rộng được khi đang chạy, nhưng không chứng minh thêm node làm tăng hiệu năng, vì node mới dùng chung máy và ổ đĩa với các node cũ.
 
+Hình~\ref{fig:demo-log} là log của đúng hai lượt demo trên M2 dùng cho Bảng~\ref{tab:demo-loi} và Bảng~\ref{tab:demo-them-node}.
+
+\hinh{minh_chung_demo_chiu_loi.png}{0.8}{Log của lượt demo chịu lỗi (tắt \code{tikv2} ở giây 30) và lượt demo thêm \code{tikv4} trên M2}{fig:demo-log}
+
 \subsection{Kết luận chương}
 
 Cụm TiDB v8.5.5 (1 PD, 1 TiDB server, 3 TiKV) và MySQL 8.4.11 chạy được trên máy 16 GB; chức năng cơ bản đúng trên cả hai hệ, còn C3 chịu được việc mất một tiến trình TiKV và cho thêm node khi đang có tải. Các demo chỉ minh họa cơ chế; kết luận về chi phí chỉ mục ở Phần 2 dựa trên các thí nghiệm riêng.

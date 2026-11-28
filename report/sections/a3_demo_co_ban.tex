@@ -23,20 +23,13 @@ Tạo chỉ mục & Kế hoạch đổi sau khi tạo chỉ mục & Đạt & Đ�
 
 \subsubsection{Thêm, đọc, sửa, xóa và giao dịch}
 
-Các câu lệnh SQL trên hai hệ giống hệt nhau, chỉ khác từ khóa \code{CLUSTERED} của khóa chính trên TiDB. Đoạn trích dưới đây là phần giao dịch chạy trên TiDB; MySQL cho đúng các giá trị này. Sau \code{ROLLBACK}, hai đơn quay về giá trị cũ; sau \code{COMMIT}, giá trị mới được giữ lại. Khi thử sửa mã vận đơn của đơn 2 thành mã của đơn 1, cả hai hệ đều từ chối với lỗi 1062.
+Các câu lệnh SQL trên hai hệ giống hệt nhau, chỉ khác từ khóa \code{CLUSTERED} của khóa chính trên TiDB. Hình~\ref{fig:demo-co-ban} chụp phần đầu ra trên TiDB; MySQL cho đúng các giá trị này. Sau \code{ROLLBACK}, hai đơn quay về giá trị cũ; sau \code{COMMIT}, giá trị mới được giữ lại. Khi thử sửa mã vận đơn của đơn 2 thành mã của đơn 1, cả hai hệ đều từ chối với lỗi 1062.
 
-\begin{lstlisting}[caption={Giao dịch ROLLBACK và COMMIT trên TiDB (trích đầu ra, đơn 1)}]
-sql> SELECT id, status, cod_amount FROM shipments WHERE id IN (1, 2) ORDER BY id
-  1 | 5 | 9641779
-sql> UPDATE ... SET cod_amount = cod_amount + 1000 ...; ROLLBACK
-  1 | 5 | 9641779      -- gia tri cu
-sql> UPDATE ... SET cod_amount = cod_amount + 1000 ...; COMMIT
-  1 | 5 | 9642779      -- gia tri moi
-\end{lstlisting}
+\hinh{minh_chung_demo_co_ban.png}{0.8}{Ảnh chụp terminal của lượt chạy demo trên TiDB (M2): giao dịch ROLLBACK, lỗi 1062 khi sửa thành mã vận đơn trùng, và kế hoạch thực thi ở ba trạng thái chỉ mục}{fig:demo-co-ban}
 
 \subsubsection{Chỉ mục và kế hoạch thực thi}
 
-Để thấy chỉ mục làm thay đổi kế hoạch thực thi ra sao, demo dùng truy vấn ``20 đơn mới nhất của một shop'' ở ba trạng thái: chưa có chỉ mục trên \code{sender\_id}, có chỉ mục thường, và có chỉ mục covering. Ở hai trạng thái sau, truy vấn dùng hint \code{FORCE INDEX}. Bảng~\ref{tab:demo-explain} cho thấy trên cả hai hệ, kế hoạch đi từ quét toàn bảng, sang đọc chỉ mục rồi lấy dòng, và cuối cùng chỉ còn đọc chỉ mục. Chi phí của từng đường truy cập được đo ở Chương~\ref{sec:doc}.
+Để thấy chỉ mục làm thay đổi kế hoạch thực thi ra sao, demo dùng truy vấn ``20 đơn mới nhất của một shop'' ở ba trạng thái: chưa có chỉ mục trên \code{sender\_id}, có chỉ mục thường, và có chỉ mục covering. Ở hai trạng thái sau, truy vấn dùng hint \code{FORCE INDEX}. Bảng~\ref{tab:demo-explain} và Hình~\ref{fig:demo-co-ban} cho thấy trên cả hai hệ, kế hoạch đi từ quét toàn bảng, sang đọc chỉ mục rồi lấy dòng, và cuối cùng chỉ còn đọc chỉ mục. Chi phí của từng đường truy cập được đo ở Chương~\ref{sec:doc}.
 
 \begin{table}[!htp]
 \centering\bangfont
