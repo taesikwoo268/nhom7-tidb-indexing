@@ -25,7 +25,7 @@ Tạo chỉ mục & Kế hoạch đổi sau khi tạo chỉ mục & Đạt & Đ�
 
 Các câu lệnh SQL trên hai hệ giống hệt nhau, chỉ khác từ khóa \code{CLUSTERED} của khóa chính trên TiDB. Hình~\ref{fig:demo-co-ban} chụp phần đầu ra trên TiDB; MySQL cho đúng các giá trị này. Sau \code{ROLLBACK}, hai đơn quay về giá trị cũ; sau \code{COMMIT}, giá trị mới được giữ lại. Khi thử sửa mã vận đơn của đơn 2 thành mã của đơn 1, cả hai hệ đều từ chối với lỗi 1062.
 
-\hinh{minh_chung_demo_co_ban.png}{0.8}{Ảnh chụp terminal của lượt chạy demo trên TiDB (M2): giao dịch ROLLBACK, lỗi 1062 khi sửa thành mã vận đơn trùng, và kế hoạch thực thi ở ba trạng thái chỉ mục}{fig:demo-co-ban}
+\hinh{minh_chung_demo_co_ban.png}{0.95}{Ảnh chụp terminal của lượt chạy demo trên TiDB (M2): giao dịch ROLLBACK, lỗi 1062 khi sửa thành mã vận đơn trùng, và kế hoạch thực thi ở ba trạng thái chỉ mục}{fig:demo-co-ban}
 
 \subsubsection{Chỉ mục và kế hoạch thực thi}
 
