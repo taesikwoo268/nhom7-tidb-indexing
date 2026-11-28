@@ -131,7 +131,8 @@
   \tl_replace_all:Nnn \l__nhom_code_tl {.} {.\penalty50\relax}
   \tl_replace_all:Nnn \l__nhom_code_tl {-} {-\penalty50\relax}
   \tl_replace_all:Nnn \l__nhom_code_tl {/} {/\penalty50\relax}
-  \texttt{\l__nhom_code_tl}
+  \regex_replace_all:nnN { [A-Za-z0-9] } { \0 \c{penalty} 3000 \c{relax} } \l__nhom_code_tl
+  {\ttfamily\fontdimen3\font=0.35em\fontdimen4\font=0.15em\l__nhom_code_tl}
 }
 \ExplSyntaxOff
 

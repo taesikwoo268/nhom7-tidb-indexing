@@ -139,7 +139,13 @@ Phép đo lặp lại ở cùng quy mô trên M1 (\path{results/rq1_M1_summary.c
 \subsubsection{Thiết kế}
 Câu hỏi là: khi truy vấn lấy một khoảng giá trị của \code{cod\_amount}, tỉ lệ dòng khớp bao nhiêu thì việc tra qua chỉ mục \code{idx\_cod} rồi quay về bảng bắt đầu chậm hơn quét cả bảng, và optimizer của mỗi hệ có đổi phương án đúng chỗ đó hay không. Nhóm không đặt trước một điểm giao nhau chung cho hai hệ.
 
-Truy vấn có dạng \code{SELECT id, tracking\_code, status, cod\_amount, created\_at FROM shipments WHERE cod\_amount BETWEEN lo AND hi}, chạy ở ba chế độ: \emph{index} (ép dùng \code{idx\_cod} bằng \code{FORCE INDEX}), \emph{scan} (loại chỉ mục bằng \code{IGNORE INDEX}) và \emph{auto} (không gợi ý, để optimizer chọn). Có 10 mức độ chọn lọc: 0,001; 0,01; 0,1; 0,5; 1; 2; 5; 10; 25 và 50\% số dòng. Khoảng \code{[lo, hi]} của từng mức được tính từ seed 20261116 theo phân phối thực của cột, nên số dòng khớp trung bình $R$ nằm sát mục tiêu, từ 30 dòng (0,001\%) đến khoảng 1,5 triệu dòng (50\%); cột $R$ ở Bảng~\ref{tab:rq2-p50} là số dòng thực đo. Từ mức 2\% trở xuống, mỗi lượt chạy 20 khoảng khác nhau; từ mức 5\% trở lên chạy 3 khoảng vì mỗi truy vấn đã lâu. Mỗi ô chạy 5 lượt, tổng $2 \times 10 \times 3 \times 5 = 300$ lượt trên M3, hồ sơ XS, bảng 3 triệu dòng; trước mỗi lượt chương trình kiểm tra kế hoạch thực thi (đúng toán tử chỉ mục hoặc quét bảng) và số dòng trả về giữa ba chế độ. Các giá trị trong bảng là trung vị p50 của 5 lượt. Chỉ so hai hệ theo hình dạng đường cong và điểm giao nhau; không so độ trễ tuyệt đối với M1 hoặc M2.
+Truy vấn có dạng sau:
+
+\begin{lstlisting}[aboveskip=2pt,belowskip=2pt]
+SELECT id, tracking_code, status, cod_amount, created_at
+FROM shipments WHERE cod_amount BETWEEN lo AND hi
+\end{lstlisting}
+\noindent Mỗi truy vấn chạy ở ba chế độ: \emph{index} (ép dùng \code{idx\_cod} bằng \code{FORCE INDEX}), \emph{scan} (loại chỉ mục bằng \code{IGNORE INDEX}) và \emph{auto} (không gợi ý, để optimizer chọn). Có 10 mức độ chọn lọc: 0,001; 0,01; 0,1; 0,5; 1; 2; 5; 10; 25 và 50\% số dòng. Khoảng \code{[lo, hi]} của từng mức được tính từ seed 20261116 theo phân phối thực của cột, nên số dòng khớp trung bình $R$ nằm sát mục tiêu, từ 30 dòng (0,001\%) đến khoảng 1,5 triệu dòng (50\%); cột $R$ ở Bảng~\ref{tab:rq2-p50} là số dòng thực đo. Từ mức 2\% trở xuống, mỗi lượt chạy 20 khoảng khác nhau; từ mức 5\% trở lên chạy 3 khoảng vì mỗi truy vấn đã lâu. Mỗi ô chạy 5 lượt, tổng $2 \times 10 \times 3 \times 5 = 300$ lượt trên M3, hồ sơ XS, bảng 3 triệu dòng; trước mỗi lượt chương trình kiểm tra kế hoạch thực thi (đúng toán tử chỉ mục hoặc quét bảng) và số dòng trả về giữa ba chế độ. Các giá trị trong bảng là trung vị p50 của 5 lượt. Chỉ so hai hệ theo hình dạng đường cong và điểm giao nhau; không so độ trễ tuyệt đối với M1 hoặc M2.
 
 \subsubsection{Kết quả}
 \begin{table}[!htp]
