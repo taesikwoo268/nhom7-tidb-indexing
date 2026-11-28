@@ -111,6 +111,10 @@
 \counterwithin{table}{section}
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.75}
+% Trang chỉ có bảng/hình: xếp từ trên xuống, không dàn đều để lại khoảng trống ở giữa
+\makeatletter
+\setlength{\@fptop}{0pt}\setlength{\@fpsep}{14pt plus 4pt}\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
 \setcounter{topnumber}{3}\setcounter{totalnumber}{4}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\figurename}{Hình}
@@ -127,11 +131,11 @@
 \tl_new:N \l__nhom_code_tl
 \DeclareRobustCommand{\code}[1]{
   \tl_set:Nn \l__nhom_code_tl {#1}
+  \regex_replace_all:nnN { [A-Za-z0-9] } { \0 \c{penalty} 3000 \c{relax} } \l__nhom_code_tl
   \tl_replace_all:Nnn \l__nhom_code_tl {\_} {\_\penalty0\relax}
   \tl_replace_all:Nnn \l__nhom_code_tl {.} {.\penalty50\relax}
   \tl_replace_all:Nnn \l__nhom_code_tl {-} {-\penalty50\relax}
   \tl_replace_all:Nnn \l__nhom_code_tl {/} {/\penalty50\relax}
-  \regex_replace_all:nnN { [A-Za-z0-9] } { \0 \c{penalty} 3000 \c{relax} } \l__nhom_code_tl
   {\ttfamily\fontdimen3\font=0.35em\fontdimen4\font=0.15em\l__nhom_code_tl}
 }
 \ExplSyntaxOff
