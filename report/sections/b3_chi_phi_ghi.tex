@@ -7,8 +7,8 @@
 RQ4 đặt câu hỏi: khi thêm chỉ mục phụ, thông lượng ghi của mỗi hệ giảm bao nhiêu, và phần giảm đó đến từ đâu. Trước khi đo, nhóm đặt ra hai giả thuyết trái ngược nhau:
 
 \begin{itemize}
-  \item \textbf{Giả thuyết (a):} LSM-tree chỉ ghi nối tiếp, không phải đọc trang lên rồi sửa, nên khi thêm chỉ mục TiDB sẽ giảm \emph{ít hơn} MySQL.
-  \item \textbf{Giả thuyết (b):} mỗi mục chỉ mục là thêm một cặp KV phải đi qua prewrite, commit và Raft, nên TiDB sẽ giảm \emph{nhiều hơn} MySQL.
+  \item \textbf{Giả thuyết (a):} LSM-tree chỉ ghi nối tiếp, không phải đọc trang lên rồi sửa, nên khi thêm chỉ mục TiDB sẽ giảm ít hơn MySQL.
+  \item \textbf{Giả thuyết (b):} mỗi mục chỉ mục là thêm một cặp KV phải đi qua prewrite, commit và Raft, nên TiDB sẽ giảm nhiều hơn MySQL.
 \end{itemize}
 
 Để biết nguyên nhân nằm ở đâu, thí nghiệm so sánh theo ba hướng. Hướng thứ nhất đi từ MySQL sang TiDB C1 rồi C3 (Bảng~\ref{tab:ban-sao}), tách phần chi phí do giao dịch phân tán khỏi phần do nhân bản. Hướng thứ hai so hai loại tải: thêm đơn mới chạm vào mọi chỉ mục, còn cập nhật trạng thái chỉ chạm những chỉ mục có cột \code{status}. Hướng thứ ba so một chỉ mục thường với một chỉ mục covering có cùng tiền tố khóa.
@@ -41,7 +41,7 @@ Mỗi lượt đo dùng một bảng mới. Chương trình chép 1 triệu dòn
 
 TiDB và MySQL được đo ở hai đợt khác nhau, trên cùng máy và cùng mã cấu hình. Ở đợt đo MySQL dùng trong chương này, database được tạo với collation \code{utf8mb4\_bin} để khớp với TiDB. Đợt đo MySQL trước đó dùng \code{utf8mb4\_unicode\_ci} và được đem ra so ở Mục~\ref{sec:rq4-collation}. Việc lấy đợt \code{utf8mb4\_bin} làm số chính được nhóm quyết định trước khi đo, không phải sau khi thấy kết quả.
 
-p95 và p99 được lấy từ histogram độ trễ của sysbench. CPU và byte ghi là hiệu số bộ đếm tích lũy của từng container giữa đầu và cuối cửa sổ đo. Thiết kế ban đầu có thêm mức 16 luồng, nhưng khi chạy thử, TPS của MySQL ở mức này nhảy qua lại giữa các trạng thái gom commit (group commit) khác nhau và không ổn định, nên nhóm bỏ mức này. Nhóm chưa chứng minh được nguyên nhân của hiện tượng đó.
+p95 và p99 được lấy từ histogram độ trễ của sysbench. CPU và byte ghi là hiệu số bộ đếm tích lũy của từng container giữa đầu và cuối cửa sổ đo. Thiết kế ban đầu có thêm mức 16 luồng, nhưng khi chạy thử, TPS của MySQL ở mức này nhảy qua lại giữa các trạng thái gom commit khác nhau và không ổn định, nên nhóm bỏ mức này. Nhóm chưa chứng minh được nguyên nhân của hiện tượng đó.
 
 Trừ khi ghi khác, mọi số trong chương lấy từ \path{results/rq4_official_bin.csv}, đo trên M2 với 1 triệu dòng và 64 luồng; số CPU của từng container lấy thêm từ log gốc của từng lượt. Mỗi ô là trung vị của 3 lượt, trong ngoặc là giá trị nhỏ nhất và lớn nhất. Phần trăm thay đổi luôn tính so với mốc của chính hệ đó. Khi khoảng nhỏ nhất -- lớn nhất của hai cấu hình giao nhau, nhóm coi như 3 lượt đo chưa đủ để phân định.
 
@@ -70,7 +70,7 @@ Nếu nhìn giá trị tuyệt đối trên cùng máy M2, TPS của MySQL gấp
 
 \subsection{Kết quả cập nhật trạng thái (W2)}
 
-Với W2 (Bảng~\ref{tab:rq4-w2}), TPS phụ thuộc vào số chỉ mục \emph{bị ảnh hưởng} nhiều hơn là tổng số chỉ mục. Ở bộ 1 và sender\_created, không chỉ mục nào chứa \code{status}, và khoảng dao động của cả hai hệ đều giao với mốc 0: MySQL $-2{,}0\%$ và $+6{,}7\%$, TiDB C3 $+5{,}8\%$ và $-7{,}2\%$. Các khác biệt này, kể cả hai lần TPS tăng, đều nằm trong mức nhiễu của 3 lượt đo.
+Với W2 (Bảng~\ref{tab:rq4-w2}), TPS phụ thuộc vào số chỉ mục bị ảnh hưởng nhiều hơn là tổng số chỉ mục. Ở bộ 1 và sender\_created, không chỉ mục nào chứa \code{status}, và khoảng dao động của cả hai hệ đều giao với mốc 0: MySQL $-2{,}0\%$ và $+6{,}7\%$, TiDB C3 $+5{,}8\%$ và $-7{,}2\%$. Các khác biệt này, kể cả hai lần TPS tăng, đều nằm trong mức nhiễu của 3 lượt đo.
 
 Khi có một chỉ mục bị ảnh hưởng (bộ 3, có \code{idx\_hub\_status}), MySQL giảm $11{,}5\%$, còn TiDB C3 giảm tới $61{,}4\%$. Thêm chỉ mục bị ảnh hưởng thứ hai (bộ 5) đưa mức giảm lên $20{,}2\%$ trên MySQL và $64{,}8\%$ trên C3. Với MySQL, khoảng của bộ 3 và bộ 5 tách nhau. Với C3, hai khoảng này giao nhau, nên số liệu chỉ cho thấy rõ bước nhảy từ chỗ không có lên có một chỉ mục bị ảnh hưởng; phần tăng thêm từ một lên hai chưa phân định được. Bộ 3 và bộ 5 còn khác nhau ở \code{idx\_cod}, nhưng W2 không đụng tới chỉ mục này.
 
@@ -95,15 +95,15 @@ TiDB C3 & W2 & 1.748\newline(1.488--2.050) & 671\newline(612--813) & $-61{,}6\%$
 
 Với W1, cả hai thiết kế đều ghi một mục chỉ mục cho mỗi đơn. Khoảng dao động của chúng giao nhau trên cả hai hệ, nên mức $+0{,}7\%$ của MySQL và $-6{,}2\%$ của C3 không đủ để nói là có khác biệt. W2 thì khác: covering index chứa \code{status} nên phải cập nhật theo, còn chỉ mục thường thì không. Kết quả là TPS giảm $29{,}5\%$ trên MySQL và $61{,}6\%$ trên TiDB C3, và lần này khoảng dao động không giao nhau.
 
-Nói cách khác, trong thí nghiệm này cái giá khi ghi của covering index phụ thuộc chủ yếu vào việc \emph{cột được thêm vào có bị cập nhật hay không}. Lợi ích khi đọc tương ứng được trình bày ở Chương~\ref{sec:doc}, còn dung lượng thêm ở Bảng~\ref{tab:dl-covering}.
+Nói cách khác, trong thí nghiệm này cái giá khi ghi của covering index phụ thuộc chủ yếu vào việc cột được thêm vào có bị cập nhật hay không. Lợi ích khi đọc tương ứng được trình bày ở Chương~\ref{sec:doc}, còn dung lượng thêm ở Bảng~\ref{tab:dl-covering}.
 
 \subsection{Chi phí nhân bản: C1 và C3}
 
-C1 và C3 đều có 3 TiKV, chỉ khác số bản sao của mỗi Region. C1 vẫn phải đi qua TSO, giao dịch phân tán, Raft log của một nhóm chỉ có một peer và LSM-tree; nó chỉ không phải chờ đa số xác nhận. Số TPS của hai cấu hình nằm trong Bảng~\ref{tab:rq4-w1}.
+C1 và C3 đều có 3 TiKV, chỉ khác số bản sao của mỗi Region. C1 vẫn phải đi qua TSO, giao dịch phân tán, Raft log của một nhóm chỉ có một bản sao và LSM-tree; nó chỉ không phải chờ đa số xác nhận. Số TPS của hai cấu hình nằm trong Bảng~\ref{tab:rq4-w1}.
 
 Ở bộ 0, C3 thấp hơn C1 $11{,}8\%$ với W1, còn với W2 mức chênh $3{,}2\%$ nằm trong vùng giao nhau. Ở bộ 5, C3 thấp hơn C1 $25{,}9\%$ (W1) và $29{,}7\%$ (W2), và khoảng dao động đã tách nhau. Như vậy chi phí nhân bản lớn dần khi mỗi giao dịch phải ghi nhiều cặp KV hơn.
 
-Tuy vậy, nhân bản không giải thích được phần lớn mức giảm theo số chỉ mục. Bỏ nhân bản đi, C1 vẫn giảm $79{,}4\%$ (W1) và $51{,}6\%$ (W2) từ 0 lên 5 chỉ mục, so với $82{,}7\%$ và $64{,}8\%$ của C3. Cũng cần nói rõ rằng chênh lệch giữa C1 và C3 ở đây là chi phí nhân bản Raft trên \emph{một máy và một ổ đĩa}: ghi và áp dụng log ba lần, CPU của các follower và tranh chấp đĩa; phép đo không có độ trễ mạng vật lý. Phép so còn hai hạn chế: C3 và C1 không chạy xen kẽ nhau, và leader của C1 phân bố lệch, khoảng 230/60/50 leader trên ba store.
+Tuy vậy, nhân bản không giải thích được phần lớn mức giảm theo số chỉ mục. Bỏ nhân bản đi, C1 vẫn giảm $79{,}4\%$ (W1) và $51{,}6\%$ (W2) từ 0 lên 5 chỉ mục, so với $82{,}7\%$ và $64{,}8\%$ của C3. Cũng cần nói rõ rằng chênh lệch giữa C1 và C3 ở đây là chi phí nhân bản Raft trên một máy và một ổ đĩa: ghi và áp dụng log ba lần, CPU của các follower và tranh chấp đĩa; phép đo không có độ trễ mạng vật lý. Phép so còn hai hạn chế: C3 và C1 không chạy xen kẽ nhau, và leader của C1 phân bố lệch, khoảng 230/60/50 leader trên ba store.
 
 \subsection{Độ trễ, CPU và byte ghi}
 
