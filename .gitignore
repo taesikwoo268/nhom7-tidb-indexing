@@ -29,14 +29,6 @@ docs/report/experiments/nghiem_thu_tv2_2026-11-20.md
 !/results/rq3*.csv
 !/results/b1*.csv
 
-# LaTeX build artifacts
-/report/**/*.aux
-/report/**/*.log
-/report/**/*.toc
-/report/**/*.lof
-/report/**/*.lot
-/report/**/*.out
-/report/**/*.synctex.gz
-/report/**/*.fls
-/report/**/*.fdb_latexmk
-/report/main.pdf
+# Báo cáo (bản LaTeX và PDF giữ cục bộ, đã nộp) và skill cục bộ của trợ lý AI
+/report/
+/.agents/

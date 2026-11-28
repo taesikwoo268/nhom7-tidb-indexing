@@ -1,33 +1,32 @@
 # Nhóm 7 — Chi phí chỉ mục phụ trên TiDB và MySQL InnoDB
 
-Nghiên cứu kết hợp phân tích kiến trúc TiDB và thực nghiệm đối chứng trên dữ liệu vận đơn `shipments`. Phạm vi thực nghiệm lấy từ [đề cương nhóm, Phụ lục A/B](docs/ke_hoach_do_an_tidb_vs_mysql_1.md). Tên module, interface và các bước triển khai nằm trong [kế hoạch kỹ thuật](docs/2026-11-16-tidb-indexing-van-don.vi.md).
+Đề tài đo chi phí của chỉ mục phụ trên TiDB v8.5.5 so với MySQL 8.4.11 InnoDB, trên bảng vận đơn `shipments`, ở ba mặt: dung lượng (B.1, RQ3), đọc (RQ1, RQ2) và ghi (RQ4). Phạm vi lấy từ [đề cương nhóm](docs/ke_hoach_do_an_tidb_vs_mysql_1.md); tên module và các bước triển khai nằm trong [kế hoạch kỹ thuật](docs/2026-11-16-tidb-indexing-van-don.vi.md). Báo cáo LaTeX đã nộp và được giữ ngoài repo.
 
-## Cấu trúc workspace
+## Cấu trúc
 
 ```text
 project/
-├── bench/              # Sinh dữ liệu, DDL, kết nối, đo đạc và thống kê dùng chung
-├── docker/             # Compose và cấu hình TiDB/MySQL (cả nhóm dùng hồ sơ XS)
-├── experiments/        # Điểm chạy B.1, RQ1, RQ2, RQ3 và sinh biểu đồ
-├── scripts/            # Chuyển hệ, nạp dữ liệu và điều phối RQ4
-├── sysbench/           # Workload insert/update bằng Lua cho RQ4
-├── tests/              # Kiểm thử generator, DDL, mô hình, parser và cấu hình
-├── data/               # TSV/CSV sinh cục bộ
-├── results/
-│   ├── raw/            # Log, EXPLAIN ANALYZE và snapshot theo từng run_id
-│   ├── runs/           # Hồ sơ môi trường, dữ liệu và lệnh của từng lần chạy
-│   └── fig/            # Biểu đồ sinh từ CSV tổng hợp
-├── docs/               # Đề cương, kế hoạch kỹ thuật và tài liệu nền
-├── report/             # Nguồn LaTeX, hình đưa vào báo cáo và lệnh biên dịch
-├── code/               # Compose TiDB v7.5.0 hiện có
-└── dataset_report/     # Thư mục sẵn có, hiện chưa có dữ liệu
+├── bench/        # Dùng chung: cấu hình hồ sơ, kết nối, sinh dữ liệu, DDL, nạp dữ liệu, kiểm tra, RQ4
+├── docker/       # Compose TiDB 8.5.5 (1 PD, 1 TiDB, 3 TiKV) và MySQL 8.4.11, hồ sơ XS
+├── experiments/  # Điểm chạy và tổng hợp B.1, RQ1, RQ2, RQ3, RQ4
+├── scripts/      # Chuyển hệ, nạp dữ liệu, chạy chính thức từng phần, demo, ảnh minh chứng
+├── sysbench/     # Workload insert/update bằng Lua cho RQ4
+├── tests/        # Kiểm thử generator, DDL, mô hình dung lượng, parser và cấu hình
+├── results/      # CSV kết quả và tổng hợp; raw/, runs/ là dữ liệu cục bộ (xem results/README.md)
+├── docs/         # Đề cương, kế hoạch kỹ thuật, checklist từng thành viên
+└── code/         # Compose TiDB v7.5.0 của giai đoạn đầu, không dùng cho kết quả chính thức
 ```
 
-## Chạy phần TV2
+## Chuẩn bị
 
-Dùng Python 3.10 trở lên, Docker Desktop và Compose v2. Trong môi trường Python của dự án, chạy `python -m pip install -e ".[dev]"`. Các script Bash và PowerShell tự tìm Python trong `.venv`. Cụm TiDB 8.5.5 và MySQL 8.4.11 dùng các manifest ở `docker/`.
+Cần Python 3.10 trở lên, Docker Desktop với WSL2 và Compose v2. Cài môi trường:
 
-**Cấu hình chung.** Cả ba máy dùng hồ sơ XS lấy từ Git, không sửa tay. File `.env` chỉ đặt `MACHINE_ID` (M1, M2 hoặc M3), `PROFILE=XS` và cổng MySQL nếu 3306 đã bị chiếm (ví dụ `MYSQL_PORT=3307`). File `%UserProfile%\.wslconfig`:
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+```
+
+Các script PowerShell tự dùng Python trong `.venv`. Đặt giới hạn WSL2 trong `%UserProfile%\.wslconfig`:
 
 ```ini
 [wsl2]
@@ -35,13 +34,15 @@ memory=10GB
 swap=4GB
 ```
 
-Trước khi đo, cắm sạc và chạy lệnh kiểm tra. `team_hash` phải giống nhau trên cả ba máy.
+File `.env` (tạo từ `.env.example`) chỉ đặt `MACHINE_ID` (M1, M2 hoặc M3), `PROFILE=XS` và cổng MySQL nếu 3306 đã bị chiếm (ví dụ `MYSQL_PORT=3307`). Mọi cấu hình còn lại lấy từ Git, không sửa tay.
+
+Trước mỗi lượt đo, cắm sạc rồi chạy lệnh kiểm tra. Lệnh này từ chối khi sai hồ sơ, Docker thiếu bộ nhớ hoặc CPU, máy đang chạy pin, hoặc có file cấu hình khác Git. `team_hash` phải giống nhau trên cả ba máy.
 
 ```powershell
-.venv/Scripts/python -m bench.cli check
+.venv\Scripts\python -m bench.cli check
 ```
 
-Mỗi phép đo chạy cả TiDB và MySQL trên cùng máy, mỗi lúc một hệ. Không so TPS hay độ trễ tuyệt đối giữa các máy. Compose dùng tên dự án `nhom7xs`, nên dữ liệu không lẫn với hồ sơ cũ. Khi chuyển hệ, các volume được giữ lại.
+Mỗi lúc chỉ chạy một hệ. Compose dùng tên dự án `nhom7xs`; khi chuyển hệ, volume được giữ lại. Nạp dữ liệu (cùng seed nên hai hệ có cùng dữ liệu, kiểm tra bằng số dòng và tổng `cod_amount`):
 
 ```powershell
 .\scripts\use_engine.ps1 -Engine mysql
@@ -50,47 +51,103 @@ Mỗi phép đo chạy cả TiDB và MySQL trên cùng máy, mỗi lúc một h�
 .\scripts\load.ps1 -Engine tidb -Rows 1000000
 ```
 
-Chạy thử đúng một tổ hợp bằng lệnh dưới đây sau khi nạp TiDB. CSV thử nằm trong `results/runs/`. Để chạy RQ4 chính thức cho cả hai hệ (84 lượt), dùng `.\scripts\rq4_official.ps1`; nếu bị ngắt, chạy lại đúng lệnh đó.
+Không so số tuyệt đối giữa các máy; chỉ so hai hệ trên cùng một máy.
+
+## Chạy từng phần
+
+Mọi script chính thức chạy cả MySQL lẫn TiDB và tự chuyển hệ. Bị ngắt thì chạy lại đúng lệnh đó.
+
+### B.1 — Dung lượng bảng và chỉ mục (M2)
+
+Đo ở 1 và 3 triệu dòng trong database riêng `logistics_b1` (script tự nạp), rồi tính mô hình dung lượng từ định dạng lưu trữ và đối chiếu với số đo.
 
 ```powershell
-.venv/Scripts/python -m bench.cli rq4 tidb 1000000 --seconds 10 --reps 1 --indexes 1 --replicas 1 --mode update --output results/runs/rq4_trial.csv
+.\scripts\b1_official.ps1
+.venv\Scripts\python -m experiments.b1_summary results/b1_storage_M2.csv results/b1_model.csv
 ```
 
-Mỗi lượt ghi trên bản sao mới của `shipments`. Dữ liệu gốc dùng tracking code chẵn, W1 sinh mã lẻ và dùng phân bố đều cho `sender_id`. p95/p99 lấy từ histogram độ trễ của cùng lượt sysbench. Byte ghi là chênh lệch bộ đếm block I/O của các container database trong cửa sổ chạy. Dung lượng bảng và index lấy từ `information_schema.tables` sau `ANALYZE TABLE`. Hồ sơ S và XS dùng 2.048 mẫu khi TiDB phân tích thống kê để vừa giới hạn RAM.
+Kết quả: `results/b1_storage_<máy>.csv` (số đo), `results/b1_model.csv` (mô hình, kèm ngoại suy 10 triệu dòng), `results/b1_summary.csv` và `results/fig/b1_model_vs_measured.png`. Dung lượng TiDB đọc bằng `tikv-ctl size` trên các Region đã tách riêng, là kích thước logic của một bản sao trước khi nén.
 
-## Chạy RQ1 (covering index)
-
-Sau khi pull, cài thêm client C dùng để đo: `python -m pip install -e ".[dev]"`. Rồi chạy thử khoảng 5 phút, xem CSV, và chạy chính thức. Nếu bị ngắt, chạy lại đúng lệnh đó.
+### RQ1 — Covering index khi đọc (M2, M1, M3)
 
 ```powershell
-# Chạy thử
+# Chạy thử khoảng 5 phút
 .\scripts\rq1_official.ps1 -Reps 1 -Params 20 -Output results/runs/rq1_trial.csv
-# Chính thức: 1 triệu dòng (M3), 3 triệu dòng (M1)
+# Chính thức: 1 triệu dòng (M3), 3 triệu dòng (M2 chính, M1 đối chiếu)
 .\scripts\rq1_official.ps1
 .\scripts\rq1_official.ps1 -Rows 3000000
 # Bảng, mô hình t = a + b×R và hình
-.venv/Scripts/python -m experiments.rq1_summary results/rq1_M3.csv
+.venv\Scripts\python -m experiments.rq1_summary results/rq1_M2.csv
 ```
 
-Kết quả của mỗi máy nằm trong `results/rq1_<máy>.csv`, kế hoạch thô và bộ tham số trong `results/raw/<run_id>/`. Mã nguồn: `experiments/rq1_covering.py` (đo) và `experiments/rq1_summary.py` (tổng hợp).
+- **Thiết kế:** A là chỉ mục không covering, B là covering. Riêng Q1, A là UNIQUE, A2 là chỉ mục thường cùng khóa với B; hiệu ứng covering lấy từ A2 và B. Chỉ mục được ép bằng hint và mọi kế hoạch được kiểm tra trước khi đo.
+- **Bộ nhớ đệm kết quả của TiDB bị tắt** trong lúc đo (`docker/tidb-rq1.yml`); script trả TiDB về cấu hình chung khi kết thúc.
+- **R** là số dòng khớp. Q2R chọn mốc thời gian để có khoảng 10, 100, 1.000 và 10.000 dòng.
+- Thời gian RPC, xử lý và chờ của TiDB lấy từ 10 lệnh `EXPLAIN ANALYZE` mỗi lượt; `rest_ms` chỉ là xấp xỉ.
 
-- **Thiết kế:** A là index không covering, B là covering. Riêng Q1, A là UNIQUE, A2 (A′ trong kế hoạch) là index thường cùng khóa với B; hiệu ứng covering lấy từ A2 và B. Index được ép bằng hint và mọi kế hoạch được kiểm tra trước khi đo.
-- **Bộ nhớ đệm kết quả của TiDB bị tắt** trong lúc đo (`docker/tidb-rq1.yml`), vì lệnh lặp lại sẽ trúng bộ nhớ đệm này, còn MySQL 8 không có cơ chế tương đương. Script trả TiDB về cấu hình chung khi kết thúc.
-- **Độ trễ** đo từ lúc gửi lệnh đến khi client C nhận đủ dòng, một kết nối, không TLS, gồm cả đường mạng từ Windows vào container. Chỉ so tỉ số trong từng hệ.
-- **R** là số dòng khớp. Q2R chọn mốc thời gian để có đúng khoảng 10, 100, 1.000 và 10.000 dòng. Q3 chỉ có một mức R (số dòng chia 200 kho) nên không khớp `a + b×R`.
-- **Thời gian RPC, xử lý và chờ của TiDB** là trung vị của 10 lệnh `EXPLAIN ANALYZE` mỗi lượt, cộng dồn qua các tác vụ song song nên có thể lớn hơn thời gian chạy. `rest_ms` chỉ là xấp xỉ.
+Kết quả: `results/rq1_<máy>.csv`, `_summary.csv`, `_fit.csv`; kế hoạch thô trong `results/raw/<run_id>/`.
 
-## Vị trí bàn giao theo phần việc
+### RQ2 — Ngưỡng độ chọn lọc (M3)
 
-| Máy | Công việc | Tệp dự kiến |
-|---|---|---|
-| M1 / TV1 | Generator, DDL, B.1 và RQ3 rút gọn nếu còn thời gian | `bench/datagen.py`, `bench/schema.py`, `bench/storage_model.py`, `experiments/b1_storage.py`, `experiments/rq3_pk.py` |
-| M2 / TV2 | Cấu hình hai DBMS, kết nối, nạp dữ liệu và RQ4 | `docker/`, `bench/config.py`, phần kết nối của `bench/db.py`, `scripts/use_engine.sh`, `scripts/load.sh`, `scripts/rq4_write.sh`, `sysbench/shipments_write.lua` |
-| M3 / TV3 | Đo và phân tích RQ1/RQ2, sinh biểu đồ | `experiments/rq1_covering.py`, `experiments/rq1_summary.py`, `experiments/rq2_selectivity.py`, `experiments/plots.py` |
+Dùng bảng 3 triệu dòng (database `logistics_3000000`, cùng bảng với RQ1 ở 3 triệu dòng). Truy vấn `cod_amount BETWEEN lo AND hi` ở 10 mức từ 0,001% đến 50%, ba chế độ: ép dùng `idx_cod`, bỏ qua chỉ mục (quét bảng), và để optimizer tự chọn.
 
-## Từ chuẩn bị đến báo cáo
+```powershell
+$env:DB_NAME = "logistics_3000000"
+.\scripts\use_engine.ps1 -Engine mysql -Switch
+.\scripts\load.ps1 -Engine mysql -Rows 3000000
+.venv\Scripts\python -m experiments.rq2_selectivity mysql 3000000
+.\scripts\use_engine.ps1 -Engine tidb -Switch
+.\scripts\load.ps1 -Engine tidb -Rows 3000000
+.venv\Scripts\python -m experiments.rq2_selectivity tidb 3000000
+.venv\Scripts\python -m experiments.rq2_summary results/rq2_M3.csv
+```
 
-1. Hoàn thiện cấu hình và mã dùng chung theo bảng phân công. Mỗi máy ghi `MACHINE_ID` và hồ sơ `PROFILE` theo đề cương.
-2. Sinh dữ liệu trong `data/` với seed thống nhất, ghi SHA-256 và kiểm dữ liệu sau nạp. Mỗi máy chạy TiDB và MySQL luân phiên cho cùng một phép đối chứng.
-3. Lưu bằng chứng và kết quả theo [quy ước trong `results/`](results/README.md). Chạy lại dùng ID riêng để truy vết được kết quả ban đầu.
-4. Lấy số liệu đã kiểm tra từ CSV tổng hợp, chọn hình đưa vào `report/figures/` và soạn nội dung trong `report/sections/`. Điểm biên dịch là [`report/main.tex`](report/main.tex). Xem [hướng dẫn XeLaTeX](report/README.md#3-hướng-dẫn-biên-dịch-compile).
+Mặc định 5 vòng, 20 khoảng giá trị mỗi mức đến 2% và 3 khoảng từ 5% trở lên. Kết quả: `results/rq2_<máy>.csv`, `_summary.csv` (điểm giao nhau, điểm optimizer đổi phương án), `_fit.csv`.
+
+### RQ3 — Kiểu khóa chính (M2)
+
+Database riêng `logistics_rq3`, script tự nạp. TiDB có ba biến thể (`id` clustered, `id` nonclustered, `tracking_code` clustered), MySQL có hai. Đo dung lượng `idx_sender_created` và độ trễ tra cứu.
+
+```powershell
+# Chạy thử
+.\scripts\rq3_official.ps1 -Rows 100000 -Reps 1 -Params 50 -Tag test
+# Chính thức: 1 triệu dòng, 3 vòng
+.\scripts\rq3_official.ps1
+.venv\Scripts\python -m experiments.rq3_summary results/rq3_M2.csv results/rq3_size_M2.csv
+```
+
+Kết quả: `results/rq3_<máy>.csv` (tra cứu), `results/rq3_size_<máy>.csv` (dung lượng) và hai file `_summary.csv`.
+
+### RQ4 — Chi phí ghi khi tăng số chỉ mục (M2)
+
+Sysbench 64 luồng, 60 giây mỗi lượt, 3 vòng, 6 bộ chỉ mục, 2 loại tải (W1 thêm đơn, W2 cập nhật trạng thái); TiDB đo ở C3 (3 bản sao) và C1 (1 bản sao, chỉ bộ 0 và 5), tổng 84 lượt.
+
+```powershell
+# Chạy thử một tổ hợp
+.venv\Scripts\python -m bench.cli rq4 tidb 1000000 --seconds 10 --reps 1 --indexes 1 --replicas 1 --mode update --output results/runs/rq4_trial.csv
+# Chính thức
+.\scripts\rq4_official.ps1
+.venv\Scripts\python -m experiments.rq4_summary results/rq4_official_bin.csv
+```
+
+Mỗi lượt ghi trên một bản sao mới của `shipments`. p95/p99 lấy từ histogram độ trễ của sysbench; byte ghi là chênh lệch bộ đếm block I/O của container database trong cửa sổ đo. Số chính thức nằm trong `results/rq4_official_bin.csv`: MySQL đo lại với collation `utf8mb4_bin` cho khớp TiDB; đợt MySQL đầu với `utf8mb4_unicode_ci` giữ trong `results/rq4_official.csv` để kiểm tra ảnh hưởng của collation.
+
+### Demo
+
+Demo chạy trong project Docker riêng `nhom7demo`, không đụng dữ liệu đo.
+
+```powershell
+.\scripts\demo.ps1 co_ban_tidb      # hoặc co_ban_mysql: CRUD, giao dịch, UNIQUE, kế hoạch thực thi
+.\scripts\demo.ps1 chiu_loi_tidb    # tắt một TiKV khi đang có tải ghi (C3)
+.\scripts\demo.ps1 them_node        # thêm tikv4 khi đang có tải
+.\scripts\demo.ps1 dung             # tắt cụm demo
+.\scripts\demo.ps1 don              # xóa container và volume của project demo
+```
+
+Log nằm trong `results/runs/demo_*.txt`, số liệu chịu lỗi và thêm node trong `results/demo_*.csv`. `.\scripts\minh_chung.ps1` in gọn kết quả kiểm tra cấu hình, kế hoạch thực thi và log demo để chụp minh chứng.
+
+## Kiểm thử
+
+```powershell
+.venv\Scripts\python -m pytest
+```
