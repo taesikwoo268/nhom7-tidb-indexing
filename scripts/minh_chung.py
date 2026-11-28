@@ -2,14 +2,20 @@
 
 python scripts/minh_chung.py cai_dat {tidb,mysql}
 python scripts/minh_chung.py ke_hoach {tidb,mysql}
+python scripts/minh_chung.py demo_co_ban {tidb,mysql}
+python scripts/minh_chung.py demo_chiu_loi tidb
 
 cai_dat   configuration check, running containers, version and (TiDB) store status.
 ke_hoach  EXPLAIN ANALYZE of query Q2 with the non-covering index (A) and the covering
           index (B), on table logistics_b1.b1_3000000 left by the B.1 run.
+demo_co_ban   ROLLBACK, the UNIQUE check and the three plans, cut from the transcript of the
+              last run of scripts/demo.ps1 co_ban_<engine>.
+demo_chiu_loi the logs of the fault-tolerance and add-node demos used in the report.
 """
 
 import re
 import subprocess
+from datetime import datetime
 import sys
 import textwrap
 from pathlib import Path
@@ -114,10 +120,70 @@ def ke_hoach(engine):
                     print(textwrap.fill(line, 140, subsequent_indent=pad))
 
 
+def read_log(name):
+    """Lines of a demo log written by demo_co_ban.py or demo_mo_rong.py, with its write time."""
+    path = ROOT / "results" / "runs" / f"{name}_{config.get_machine_id()}.txt"
+    if not path.exists():
+        sys.exit(f"Chua co {path.relative_to(ROOT)}; chay demo truoc.")
+    stamp = datetime.fromtimestamp(path.stat().st_mtime).strftime("%d/%m/%Y %H:%M")
+    print(f"Log: {path.relative_to(ROOT).as_posix()} (ghi luc {stamp})")
+    return path.read_text(encoding="utf-8").splitlines()
+
+
+def section(lines, number):
+    """Lines of section '=== number. ... ===' of the basic demo transcript, without the title."""
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"=== {number}. "))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("===")), len(lines))
+    return lines[start], [line for line in lines[start + 1:end] if line.strip()]
+
+
+def demo_co_ban(engine):
+    """ROLLBACK, the UNIQUE check and the three plans, cut from the transcript of the last run."""
+    lines = read_log(f"demo_{engine}")
+    head, body = section(lines, 5)
+    title(head.strip("= "))
+    start = next(i for i, line in enumerate(body) if line.startswith("sql> START TRANSACTION"))
+    print("\n".join(line[:150] for line in body[start:]))
+    head, body = section(lines, 7)
+    title(head.strip("= "))
+    print("\n".join(line[:150] for line in body))
+    for number in (8, 9, 10):
+        head, body = section(lines, number)
+        title(head.strip("= "))
+        for line in body:
+            if line.startswith("sql>") or line.lstrip().startswith(("OK,", "(")):
+                print(line[:150])
+            else:
+                cells = line.split("|")
+                if len(cells) >= 4:
+                    # id (with its tree prefix), task and access object; the long operator info is left out.
+                    print(f"  {cells[0].rstrip()[2:]:<30} {cells[2].strip():<10} {cells[3].strip()[:95]}")
+
+
+def demo_chiu_loi(engine):
+    """Kill tikv2 at second 30, and add tikv4, from the logs of the runs used in the report."""
+    if engine != "tidb":
+        sys.exit("demo_chiu_loi chi co cho tidb")
+    lines = read_log("demo_chiu_loi_tidb")
+    title("Tat tikv2 o giay 30 (C3, 8 luong ghi)")
+    print("\n".join(lines[1:3]))
+    print("\n".join(line for line in lines if re.match(r"t=\s*(2[05]|3[05]|4[05]|50) s", line)))
+    print("...")
+    print("\n".join(lines[next(i for i, line in enumerate(lines) if line.startswith("--- KET QUA")):]))
+    print()
+    lines = read_log("demo_them_node_tidb")
+    title("Them tikv4 khi dang co tai")
+    print(lines[1])
+    print("\n".join(lines[next(i for i, line in enumerate(lines) if line.startswith("--- KET QUA")):]))
+
+
+MODES = {"cai_dat": cai_dat, "ke_hoach": ke_hoach, "demo_co_ban": demo_co_ban, "demo_chiu_loi": demo_chiu_loi}
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("cai_dat", "ke_hoach") or sys.argv[2] not in ("tidb", "mysql"):
+    if len(sys.argv) != 3 or sys.argv[1] not in MODES or sys.argv[2] not in ("tidb", "mysql"):
         sys.exit(__doc__)
-    {"cai_dat": cai_dat, "ke_hoach": ke_hoach}[sys.argv[1]](sys.argv[2])
+    MODES[sys.argv[1]](sys.argv[2])
 
 
 if __name__ == "__main__":

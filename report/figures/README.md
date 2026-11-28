@@ -12,3 +12,4 @@
 | `fig:covering` | `rq1_M3_covering.png` | TV3 | Chưa có |
 | `fig:rq2` | Hình RQ2 | TV3 | Chưa có |
 | `fig:minh-chung-cai-dat`, `fig:explain-tidb`, `fig:explain-mysql` | `minh_chung_cai_dat.png`, `minh_chung_explain_tidb.png`, `minh_chung_explain_mysql.png` (chụp bằng `scripts/minh_chung.ps1`) | TV2 | Đã có |
+| `fig:demo-co-ban`, `fig:demo-log` | `minh_chung_demo_co_ban.png`, `minh_chung_demo_chiu_loi.png` (chụp bằng `scripts/minh_chung.ps1 demo_co_ban tidb` và `demo_chiu_loi tidb`) | TV2 | Đã có |
