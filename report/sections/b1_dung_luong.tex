@@ -74,7 +74,7 @@ Với MySQL, mô hình gần như trùng với số trang lá đo được: lệ
 
 Với TiDB, mô hình khớp số đo ở phần dữ liệu (lệch 0,2\%) và ở năm chỉ mục thường (đúng tới từng byte cho mỗi mục). Riêng \code{idx\_code}, chỉ mục UNIQUE duy nhất, đo được 98,0 B mỗi mục trong khi mô hình cho 74,0 B: giá trị của mục dài khoảng 32 B chứ không phải 8 B như giả định. Nhóm chưa giải mã giá trị này nên không biết 24 B dư ra gồm những gì; đây là phần chênh duy nhất của mô hình và là lý do tổng bộ 5 của TiDB lớn hơn mô hình 4\%.
 
-Bảng~\ref{tab:muc-chi-muc} so kích thước một mục chỉ mục trên hai hệ. Mục của TiDB lớn hơn MySQL 3,4 đến 4,8 lần. Phần lớn chênh lệch là chi phí cố định của mỗi cặp khóa--giá trị: tiền tố bảng và chỉ mục, byte đánh dấu của mã hóa so sánh được, 8 B dấu thời gian và 13 B phần đầu giá trị. Vì mọi số nguyên trong khóa đều chiếm 9 B, \code{idx\_hub\_status} trên hai cột \code{SMALLINT} và \code{TINYINT} có mục lớn đúng bằng \code{idx\_sender\_created}; trên MySQL, mục của nó nhỏ hơn 6 B.
+Bảng~\ref{tab:muc-chi-muc} so kích thước một mục chỉ mục trên hai hệ. Mục của TiDB lớn hơn MySQL 3,5 đến 4,8 lần. Phần lớn chênh lệch là chi phí cố định của mỗi cặp khóa--giá trị: tiền tố bảng và chỉ mục, byte đánh dấu của mã hóa so sánh được, 8 B dấu thời gian và 13 B phần đầu giá trị. Vì mọi số nguyên trong khóa đều chiếm 9 B, \code{idx\_hub\_status} trên hai cột \code{SMALLINT} và \code{TINYINT} có mục lớn đúng bằng \code{idx\_sender\_created}; trên MySQL, mục của nó nhỏ hơn 6 B.
 
 \begin{table}[!htp]
 \centering\bangfont

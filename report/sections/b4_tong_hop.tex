@@ -5,19 +5,20 @@
 \begin{table}[!htp]
 \centering\bangnho
 \caption{Đối chiếu giả thuyết đặt trước khi đo (Bảng~\ref{tab:cau-hoi}) với kết quả}\label{tab:gia-thuyet}
-\begin{tabular}{|C{1.4cm}|L{3.6cm}|C{1.8cm}|L{5.2cm}|L{2.4cm}|}
+\begin{tabular}{|C{1.4cm}|L{3.6cm}|C{1.8cm}|L{7.6cm}|}
 \hline
-\dongdau \textbf{Câu hỏi} & \textbf{Giả thuyết} & \textbf{Kết luận} & \textbf{Số liệu chính} & \textbf{Nguồn} \\ \hline
-B.1 & Mô hình lý thuyết dự đoán được số đo & Xác nhận & Không cần hiệu chỉnh: MySQL lệch tối đa 1,2\% so với số trang lá; TiDB khớp tới byte, trừ UNIQUE \code{idx\_code} thừa 24 B mỗi mục. Số đo là trước khi nén, nên ảnh hưởng của nén chưa được kiểm tra & \path{results/b1_summary.csv} \\ \hline
-RQ1 & R nhỏ: covering lợi ở TiDB nhiều hơn; R lớn: hai hệ gần nhau & Một phần & M2, Q2R: $R=10$ MySQL 1,08, TiDB 2,01; $R=10.000$ MySQL 5,91, TiDB 3,31, tức MySQL lợi hơn chứ không gần nhau & \path{results/rq1_M2_summary.csv} \\ \hline
-RQ2 & Điểm giao nhau của TiDB thấp hơn MySQL & Xác nhận & M3: TiDB 3,2\%, MySQL 6,9\%. Optimizer lệch hai chiều: MySQL ở 10\% chậm hơn quét bảng 1,4 lần, TiDB ở 2\% chậm hơn dùng chỉ mục 2,2 lần & \path{results/rq2_M3_summary.csv} \\ \hline
-RQ3 & Khóa chuỗi làm chỉ mục phụ lớn hơn; TiDB nonclustered phải tra hai bước theo \code{id} & Xác nhận & Khóa mã làm \code{idx\_sender\_created} tăng 27,4\% ở MySQL và 39,5\% ở TiDB; nonclustered không đổi dung lượng chỉ mục nhưng thêm một lần gọi TiKV & \path{results/rq3_size_M2_summary.csv}, \path{results/rq3_M2_summary.csv} \\ \hline
-RQ4 (a) & TiDB giảm TPS ít hơn nhờ LSM-tree & Bác bỏ & TiDB C3 bộ 0 $\to$ 5: W1 $-82{,}7\%$, W2 $-64{,}8\%$; MySQL: $-18{,}9\%$ và $-20{,}2\%$ & \path{results/rq4_official_bin_summary.csv} \\ \hline
-RQ4 (b) & TiDB giảm nhiều hơn vì mỗi chỉ mục thêm cặp KV qua prewrite, commit và Raft & Một phần & Đúng chiều, nhưng C1 (một bản sao) vẫn giảm $-79{,}4\%$ ở W1 và $-51{,}6\%$ ở W2, nên nhân bản Raft không phải nguyên nhân chính & \path{results/rq4_official_bin_summary.csv} \\ \hline
+\dongdau \textbf{Câu hỏi} & \textbf{Giả thuyết} & \textbf{Kết luận} & \textbf{Số liệu chính} \\ \hline
+B.1 & Mô hình lý thuyết dự đoán được số đo & Xác nhận & Không cần hiệu chỉnh: MySQL lệch tối đa 1,2\% so với số trang lá; TiDB khớp tới byte, trừ UNIQUE \code{idx\_code} thừa 24 B mỗi mục. Số đo là trước khi nén, nên ảnh hưởng của nén chưa được kiểm tra \\ \hline
+RQ1 & R nhỏ: covering lợi ở TiDB nhiều hơn; R lớn: hai hệ gần nhau & Một phần & M2, Q2R: $R=10$ MySQL 1,08, TiDB 2,01; $R=10.000$ MySQL 5,91, TiDB 3,31, tức MySQL lợi hơn chứ không gần nhau \\ \hline
+RQ2 & Điểm giao nhau của TiDB thấp hơn MySQL & Xác nhận & M3: TiDB 3,2\%, MySQL 6,9\%. Optimizer lệch hai chiều: MySQL ở 10\% chậm hơn quét bảng 1,4 lần, TiDB ở 2\% chậm hơn dùng chỉ mục 2,2 lần \\ \hline
+RQ3 & Khóa chuỗi làm chỉ mục phụ lớn hơn; TiDB nonclustered phải tra hai bước theo \code{id} & Xác nhận & Khóa mã làm \code{idx\_sender\_created} tăng 27,4\% ở MySQL và 39,5\% ở TiDB; nonclustered không đổi dung lượng chỉ mục nhưng thêm một lần gọi TiKV \\ \hline
+RQ4 (a) & TiDB giảm TPS ít hơn nhờ LSM-tree & Bác bỏ & TiDB C3 bộ 0 $\to$ 5: W1 $-82{,}7\%$, W2 $-64{,}8\%$; MySQL: $-18{,}9\%$ và $-20{,}2\%$ \\ \hline
+RQ4 (b) & TiDB giảm nhiều hơn vì mỗi chỉ mục thêm cặp KV qua prewrite, commit và Raft & Một phần & Đúng chiều, nhưng C1 (một bản sao) vẫn giảm $-79{,}4\%$ ở W1 và $-51{,}6\%$ ở W2, nên nhân bản Raft không phải nguyên nhân chính \\ \hline
 \end{tabular}
+\par\vspace{3pt}{\noindent\small\itshape Nguồn: các tệp b1\_summary.csv, rq1\_M2\_summary.csv, rq2\_M3\_summary.csv, rq3\_size\_M2\_summary.csv, rq3\_M2\_summary.csv và rq4\_official\_bin\_summary.csv trong thư mục results.\par}
 \end{table}
 
-Ba trong sáu giả thuyết được xác nhận, hai đúng một phần và một bị bác bỏ. Mọi kết quả đều đi cùng một hướng: mỗi mục chỉ mục của TiDB lớn hơn và đắt hơn khi đọc lẫn ghi so với InnoDB, vì nó là một cặp KV riêng phải đi qua TiKV. Covering index bù được phần quay về bảng khi đọc ít dòng (RQ1), điểm chuyển sang quét bảng của TiDB đến sớm hơn (RQ2), còn khi ghi, LSM-tree không bù được chi phí của từng cặp KV thêm vào (RQ4).
+Ba trong sáu giả thuyết được xác nhận, hai đúng một phần và một bị bác bỏ. Về dung lượng và chi phí ghi, kết quả cùng một hướng: mỗi mục chỉ mục của TiDB là một cặp KV riêng, lớn hơn mục B+Tree của InnoDB (B.1, RQ3), và LSM-tree không bù được chi phí ghi của từng cặp KV thêm vào (RQ4). Chiều đọc không đơn giản như vậy: covering index giúp TiDB nhiều hơn MySQL khi ít dòng khớp nhưng ít hơn khi nhiều dòng khớp, Q3 không kết luận được (RQ1), và TiDB chuyển sang quét bảng ở độ chọn lọc thấp hơn (RQ2).
 
 \subsection{Đánh đổi của covering index}
 \begin{table}[!htp]
@@ -26,14 +27,14 @@ Ba trong sáu giả thuyết được xác nhận, hai đúng một phần và m
 \begin{tabular}{|L{5.6cm}|C{4.2cm}|C{4.2cm}|}
 \hline
 \dongdau \textbf{Chỉ số} & \textbf{MySQL} & \textbf{TiDB C3} \\ \hline
-Lợi ích đọc Q2 ở R=20 (Bảng~\ref{tab:covering}) & $1,12$ lần & $2,24$ lần \\ \hline
-Thay đổi TPS W1 (Bảng~\ref{tab:rq4-covering}) & $+0,7\%$ & $-6,2\%$; khoảng dao động giao nhau \\ \hline
-Thay đổi TPS W2 (Bảng~\ref{tab:rq4-covering}) & $-29,5\%$ & $-61,6\%$ \\ \hline
-Dung lượng thêm ở 3 triệu dòng (Bảng~\ref{tab:dl-covering}) & $14,6$ MiB theo trang lá & $77,3$ MiB trên một bản sao \\ \hline
+Lợi ích đọc Q2 ở R=20 (Bảng~\ref{tab:covering}) & 1,12 lần & 2,24 lần \\ \hline
+Thay đổi TPS W1 (Bảng~\ref{tab:rq4-covering}) & $+0{,}7\%$ & $-6{,}2\%$; khoảng dao động giao nhau \\ \hline
+Thay đổi TPS W2 (Bảng~\ref{tab:rq4-covering}) & $-29{,}5\%$ & $-61{,}6\%$ \\ \hline
+Dung lượng thêm ở 3 triệu dòng (Bảng~\ref{tab:dl-covering}) & 14,6 MiB theo trang lá & 77,3 MiB trên một bản sao \\ \hline
 \end{tabular}
 \end{table}
 
-\textbf{Cách đọc ba nguồn số.} Lợi ích đọc ở M2, chi phí ghi và dung lượng ở M2 giúp ghép cùng một quy mô và hồ sơ ở các thí nghiệm tương ứng. Không ghép TPS tuyệt đối với máy M1/M3. Trong W1, cả hai cách \code{idx\_sender\_created} và \code{idx\_sender\_cov} đều ghi một mục cho mỗi đơn nên phần chênh chưa phân định; trong W2, \code{idx\_sender\_cov} chứa \code{status} nên phải cập nhật trong khi chỉ mục thường không phải. Dung lượng covering tăng trên cả hai hệ, nhưng phần tăng của TiDB lớn hơn cả theo một bản sao.
+\textbf{Cách đọc ba nguồn số.} Cả ba dòng đều đo trên M2 với hồ sơ XS, nhưng không cùng quy mô: lợi ích đọc và dung lượng đo ở bảng 3 triệu dòng, còn chi phí ghi đo ở bảng 1 triệu dòng. Vì vậy bảng chỉ cho biết chiều và độ lớn tương đối của từng mặt trong mỗi hệ, không cộng được thành một chi phí chung. Trong W1, cả hai cách \code{idx\_sender\_created} và \code{idx\_sender\_cov} đều ghi một mục cho mỗi đơn nên phần chênh chưa phân định; trong W2, \code{idx\_sender\_cov} chứa \code{status} nên phải cập nhật trong khi chỉ mục thường không phải. Dung lượng covering tăng trên cả hai hệ, nhưng phần tăng của TiDB lớn hơn cả theo một bản sao.
 
 \subsection{Khuyến nghị thiết kế chỉ mục}
 

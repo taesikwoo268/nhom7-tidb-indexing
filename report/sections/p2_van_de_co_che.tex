@@ -6,7 +6,7 @@
 
 Phần 2 đo chi phí của chỉ mục phụ trên hai kiến trúc lưu trữ khác nhau: InnoDB lưu mỗi chỉ mục phụ thành một B+Tree trên một máy, còn TiDB lưu mỗi mục chỉ mục thành một cặp khóa--giá trị trong TiKV, phải đi qua MVCC, commit hai pha và nhân bản Raft. Đối tượng đo là bảng \code{shipments} với các truy vấn đi qua thuộc tính khác khóa chính: tra theo mã vận đơn, lấy đơn mới của một người gửi, đếm đơn theo kho và trạng thái, và lọc theo khoảng tiền COD.
 
-Bảng~\ref{tab:cau-hoi} liệt kê bốn câu hỏi nghiên cứu và phần dung lượng B.1, cùng giả thuyết được đặt trước khi đo; giả thuyết có thể bị số liệu bác bỏ.
+Bảng~\ref{tab:cau-hoi} liệt kê bốn câu hỏi nghiên cứu RQ1--RQ4 và phần đo dung lượng bảng và chỉ mục, ký hiệu là B.1, cùng giả thuyết được đặt trước khi đo; giả thuyết có thể bị số liệu bác bỏ.
 \begin{table}[!htp]
 \centering\bangnho
 \caption{Câu hỏi nghiên cứu, giả thuyết và lý do có thể sai}\label{tab:cau-hoi}
